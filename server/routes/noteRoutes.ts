@@ -214,7 +214,7 @@ function saveNoteHandler(req: any, res: any) {
     `).run(topicId, finalPaper, now);
 
     // Award XP for updating/writing notes (15 XP)
-    db.prepare('UPDATE user_stats SET xp = xp + 15 WHERE id = "default"').run();
+    db.prepare("UPDATE user_stats SET xp = xp + 15 WHERE id = 'default'").run();
 
     res.json({
       success: true,

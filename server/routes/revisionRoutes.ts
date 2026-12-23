@@ -88,7 +88,7 @@ revisionRouter.post('/:id/review', (req, res) => {
     }
 
     // Award XP (10 XP for active recall revision)
-    db.prepare('UPDATE user_stats SET xp = xp + 10 WHERE id = "default"').run();
+    db.prepare("UPDATE user_stats SET xp = xp + 10 WHERE id = 'default'").run();
 
     res.json({
       success: true,

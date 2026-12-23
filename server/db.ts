@@ -4,6 +4,12 @@ import { fileURLToPath } from 'url';
 import fs from 'fs';
 import { SYLLABUS_NODES } from '../src/data/syllabusData.js';
 import { QUESTION_BANK } from '../src/data/questionBank.js';
+import {
+  RA_SAMPLE_PART_A_QUESTIONS,
+  RA_SAMPLE_PART_B1_QUESTIONS,
+  RA_SAMPLE_PART_B2_QUESTIONS,
+  RA_SAMPLE_PAPER_ALL_QUESTIONS
+} from '../src/data/raSamplePaperQuestions.js';
 import { FORMULA_CHEAT_SHEETS } from '../src/data/formulaCheatSheetsData.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -361,9 +367,12 @@ function seedDefaultData() {
     console.warn('Resource sync notice:', syncErr);
   }
 
-  // 4. Questions (Sync full bank with 40-50+ questions per topic)
-  const checkQuestions = db.prepare('SELECT COUNT(*) as count FROM questions').get() as { count: number };
-  if (checkQuestions.count < QUESTION_BANK.length) {
+  // 4. Questions (Sync any missing questions from QUESTION_BANK into SQLite)
+  const existingQIds = new Set(
+    (db.prepare('SELECT id FROM questions').all() as { id: string }[]).map(r => r.id)
+  );
+  const missingQuestions = QUESTION_BANK.filter(q => !existingQIds.has(q.id));
+  if (missingQuestions.length > 0) {
     const upsertQuestion = db.prepare(`
       INSERT INTO questions 
       (id, paper, subject, topic_id, topic_title, year, provenance, provenance_label, original_paper, type, marks, negative_marking, difficulty, text, image_url, options, correct_answer, explanation, hints, trap_alert, tags, version)
@@ -373,7 +382,10 @@ function seedDefaultData() {
         subject = excluded.subject,
         topic_id = excluded.topic_id,
         topic_title = excluded.topic_title,
+        provenance = excluded.provenance,
+        provenance_label = excluded.provenance_label,
         text = excluded.text,
+        image_url = excluded.image_url,
         options = excluded.options,
         correct_answer = excluded.correct_answer,
         explanation = excluded.explanation,
@@ -382,32 +394,39 @@ function seedDefaultData() {
         tags = excluded.tags
     `);
 
-    QUESTION_BANK.forEach(q => {
-      upsertQuestion.run(
-        q.id,
-        q.paper,
-        q.subject,
-        q.topicId,
-        q.topicTitle,
-        q.year || null,
-        q.provenance,
-        q.provenanceLabel,
-        q.originalPaper || null,
-        q.type,
-        q.marks,
-        q.negativeMarking,
-        q.difficulty,
-        q.text,
-        q.imageUrl || null,
-        q.options ? JSON.stringify(q.options) : null,
-        typeof q.correctAnswer === 'object' ? JSON.stringify(q.correctAnswer) : String(q.correctAnswer),
-        q.explanation,
-        JSON.stringify(q.hints || []),
-        q.trapAlert || null,
-        JSON.stringify(q.tags || [])
-      );
-    });
-    console.log(`✅ Synced ${QUESTION_BANK.length} questions into SQLite database.`);
+    db.exec('BEGIN TRANSACTION;');
+    try {
+      missingQuestions.forEach(q => {
+        upsertQuestion.run(
+          q.id,
+          q.paper,
+          q.subject,
+          q.topicId,
+          q.topicTitle,
+          q.year || null,
+          q.provenance,
+          q.provenanceLabel,
+          q.originalPaper || null,
+          q.type,
+          q.marks,
+          q.negativeMarking,
+          q.difficulty,
+          q.text,
+          q.imageUrl || null,
+          q.options ? JSON.stringify(q.options) : null,
+          typeof q.correctAnswer === 'object' ? JSON.stringify(q.correctAnswer) : String(q.correctAnswer),
+          q.explanation,
+          JSON.stringify(q.hints || []),
+          q.trapAlert || null,
+          JSON.stringify(q.tags || [])
+        );
+      });
+      db.exec('COMMIT;');
+      console.log(`✅ Synced ${missingQuestions.length} new questions into SQLite database.`);
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    }
   }
 
   // 5. Revision Cards (Codex formulas)
@@ -472,6 +491,51 @@ function seedDefaultData() {
       new Date().toISOString()
     );
   }
+
+  // Always ensure Official IITM GATE 2027 RA Sample Paper Mock Tests are seeded
+  const upsertSampleTest = db.prepare(`
+    INSERT OR IGNORE INTO tests (id, title, paper, duration_minutes, question_ids, test_type, total_marks, instructions, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  const partAB1 = [...RA_SAMPLE_PART_A_QUESTIONS, ...RA_SAMPLE_PART_B1_QUESTIONS];
+  const partAB2 = [...RA_SAMPLE_PART_A_QUESTIONS, ...RA_SAMPLE_PART_B2_QUESTIONS];
+
+  upsertSampleTest.run(
+    'mock-ra-sample-2027-b1',
+    'GATE 2027 RA Official Sample Paper (Part A + B1 Electrical)',
+    'RA',
+    150,
+    JSON.stringify(partAB1.map(q => q.id)),
+    'full',
+    partAB1.reduce((sum, q) => sum + q.marks, 0),
+    'Official IIT Madras GATE 2027 RA Sample Paper (Part A Common + Part B1 Electrical). Standard GATE negative marking applies to MCQs.',
+    new Date().toISOString()
+  );
+
+  upsertSampleTest.run(
+    'mock-ra-sample-2027-b2',
+    'GATE 2027 RA Official Sample Paper (Part A + B2 Mechanical)',
+    'RA',
+    150,
+    JSON.stringify(partAB2.map(q => q.id)),
+    'full',
+    partAB2.reduce((sum, q) => sum + q.marks, 0),
+    'Official IIT Madras GATE 2027 RA Sample Paper (Part A Common + Part B2 Mechanical). Standard GATE negative marking applies to MCQs.',
+    new Date().toISOString()
+  );
+
+  upsertSampleTest.run(
+    'mock-ra-sample-2027-all',
+    'GATE 2027 RA Official Sample Paper (Complete 74-Q Set)',
+    'RA',
+    180,
+    JSON.stringify(RA_SAMPLE_PAPER_ALL_QUESTIONS.map(q => q.id)),
+    'full',
+    RA_SAMPLE_PAPER_ALL_QUESTIONS.reduce((sum, q) => sum + q.marks, 0),
+    'Complete 74-question IIT Madras GATE 2027 RA Sample Paper covering Part A, Part B1, and Part B2.',
+    new Date().toISOString()
+  );
 
   // 7. Achievements
   const checkAchievements = db.prepare('SELECT COUNT(*) as count FROM achievements').get() as { count: number };

@@ -6,7 +6,7 @@ export const backupRouter = Router();
 // GET /api/backup/export - Export entire state as structured JSON
 backupRouter.get('/export', (req, res) => {
   try {
-    const stats = db.prepare('SELECT * FROM user_stats WHERE id = "default"').get();
+    const stats = db.prepare("SELECT * FROM user_stats WHERE id = 'default'").get();
     const progress = db.prepare('SELECT * FROM topic_progress').all();
     const notes = db.prepare('SELECT * FROM user_notes').all();
     const mistakes = db.prepare('SELECT * FROM mistake_records').all();

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { 
   PaperType, 
   UserTopicProgress, 
@@ -549,12 +549,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   // Test sessions
+  const backendAttemptIdRef = useRef<string | null>(null);
+
   const startTestSession = (session: TestSession) => {
     setActiveTestSession(session);
+    backendAttemptIdRef.current = null;
+
+    fetch('/api/tests/attempts/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        testId: session.id,
+        title: session.title,
+        paper: session.paper,
+        durationMinutes: session.durationMinutes,
+        questionIds: session.questions.map(q => q.id),
+        forceNew: true
+      })
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data?.success && (data.attemptId || data.attempt?.id)) {
+          backendAttemptIdRef.current = data.attemptId || data.attempt.id;
+        }
+      })
+      .catch(e => console.info('Offline test start:', e));
   };
 
   const updateTestAnswer = (questionId: string, answer: any) => {
     if (!activeTestSession) return;
+    const isMarked = Boolean(activeTestSession.markedForReview[questionId]);
     setActiveTestSession(prev => {
       if (!prev) return null;
       return {
@@ -562,10 +586,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         userAnswers: { ...prev.userAnswers, [questionId]: answer }
       };
     });
+
+    if (backendAttemptIdRef.current) {
+      fetch(`/api/tests/attempts/${backendAttemptIdRef.current}/answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          questionId,
+          response: answer,
+          isMarkedForReview: isMarked
+        })
+      }).catch(e => console.info('Offline answer autosave:', e));
+    }
   };
 
   const toggleMarkForReview = (questionId: string) => {
     if (!activeTestSession) return;
+    const nextMarked = !activeTestSession.markedForReview[questionId];
+    const currentResp = activeTestSession.userAnswers[questionId];
     setActiveTestSession(prev => {
       if (!prev) return null;
       return {
@@ -576,6 +614,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
       };
     });
+
+    if (backendAttemptIdRef.current) {
+      fetch(`/api/tests/attempts/${backendAttemptIdRef.current}/answer`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          questionId,
+          response: currentResp,
+          isMarkedForReview: nextMarked
+        })
+      }).catch(e => console.info('Offline mark-for-review autosave:', e));
+    }
   };
 
   const completeTestSession = (): TestSession | null => {
@@ -586,11 +636,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let negativeMarks = 0;
     let totalMarks = 0;
     let correctCount = 0;
+    let attemptedCount = 0;
 
     activeTestSession.questions.forEach(q => {
       totalMarks += q.marks;
       const userAns = activeTestSession.userAnswers[q.id];
-      if (userAns !== undefined && userAns !== null && userAns !== '') {
+      const isAttempted =
+        userAns !== undefined &&
+        userAns !== null &&
+        userAns !== '' &&
+        !(Array.isArray(userAns) && userAns.length === 0);
+
+      if (isAttempted) {
+        attemptedCount++;
         // Evaluation logic
         let isCorrect = false;
         if (q.type === 'MCQ') {
@@ -628,8 +686,23 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       totalMarks,
       positiveMarks: parseFloat(positiveMarks.toFixed(2)),
       negativeMarks: parseFloat(negativeMarks.toFixed(2)),
-      accuracy: Math.round((correctCount / Math.max(1, Object.keys(activeTestSession.userAnswers).length)) * 100)
+      accuracy: attemptedCount > 0 ? Math.round((correctCount / attemptedCount) * 100) : 0
     };
+
+    if (backendAttemptIdRef.current) {
+      const attemptId = backendAttemptIdRef.current;
+      backendAttemptIdRef.current = null;
+      fetch(`/api/tests/attempts/${attemptId}/complete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userAnswers: activeTestSession.userAnswers,
+          markedForReview: activeTestSession.markedForReview,
+          questionIds: activeTestSession.questions.map(q => q.id),
+          timeSpentSeconds: activeTestSession.timeSpentSeconds || {}
+        })
+      }).catch(e => console.info('Offline test complete:', e));
+    }
 
     setCompletedTests(prev => [finishedSession, ...prev]);
     setActiveTestSession(null);
@@ -641,6 +714,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   const cancelTestSession = () => {
+    backendAttemptIdRef.current = null;
     setActiveTestSession(null);
   };
 

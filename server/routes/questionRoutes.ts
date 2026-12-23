@@ -227,7 +227,7 @@ questionRouter.post('/validate', (req, res) => {
     if (result.isCorrect) {
       xpEarned = q.marks === 2 ? 25 : 15;
       if (hintsUsedCount > 0) xpEarned = Math.max(5, xpEarned - 5 * hintsUsedCount); // Penalize hints
-      db.prepare('UPDATE user_stats SET xp = xp + ?, total_questions_solved = total_questions_solved + 1 WHERE id = "default"').run(xpEarned);
+      db.prepare("UPDATE user_stats SET xp = xp + ?, total_questions_solved = total_questions_solved + 1 WHERE id = 'default'").run(xpEarned);
     }
 
     res.json({

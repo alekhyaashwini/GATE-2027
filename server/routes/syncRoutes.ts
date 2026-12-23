@@ -17,7 +17,7 @@ syncRouter.post('/', (req, res) => {
     } = req.body;
 
     // 1. Sync User Stats (Keep the higher XP / streak)
-    const existingStats = db.prepare('SELECT * FROM user_stats WHERE id = "default"').get() as any || {
+    const existingStats = db.prepare("SELECT * FROM user_stats WHERE id = 'default'").get() as any || {
       xp: 0,
       level: 1,
       streak_days: 0,
@@ -31,7 +31,7 @@ syncRouter.post('/', (req, res) => {
 
     db.prepare(`
       INSERT INTO user_stats (id, xp, level, streak_days, last_study_date)
-      VALUES ("default", ?, ?, ?, ?)
+      VALUES ('default', ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         xp = excluded.xp,
         level = excluded.level,
@@ -46,7 +46,7 @@ syncRouter.post('/', (req, res) => {
 
     // 2. Sync Bookmarks
     if (Array.isArray(bookmarks)) {
-      const insertBookmark = db.prepare('INSERT OR IGNORE INTO bookmarks (id, user_id, question_id, created_at) VALUES (?, "default", ?, ?)');
+      const insertBookmark = db.prepare("INSERT OR IGNORE INTO bookmarks (id, user_id, question_id, created_at) VALUES (?, 'default', ?, ?)");
       bookmarks.forEach(qId => {
         if (qId) insertBookmark.run(`bm-${qId}`, qId, new Date().toISOString());
       });
@@ -91,7 +91,7 @@ syncRouter.post('/', (req, res) => {
     const allMistakes = db.prepare('SELECT * FROM mistake_records ORDER BY date_logged DESC').all() as any[];
     const totalQuestions = (db.prepare('SELECT COUNT(*) as count FROM questions').get() as any).count;
     const examTargets = db.prepare('SELECT * FROM exam_targets ORDER BY target_date ASC').all();
-    const updatedStats = db.prepare('SELECT * FROM user_stats WHERE id = "default"').get() as any;
+    const updatedStats = db.prepare("SELECT * FROM user_stats WHERE id = 'default'").get() as any;
 
     res.json({
       success: true,
@@ -131,7 +131,7 @@ syncRouter.get('/status', (req, res) => {
     const totalSyllabus = (db.prepare('SELECT COUNT(*) as cnt FROM syllabus_nodes').get() as any).cnt;
     const totalMistakes = (db.prepare('SELECT COUNT(*) as cnt FROM mistake_records').get() as any).cnt;
     const totalAttempts = (db.prepare('SELECT COUNT(*) as cnt FROM test_attempts').get() as any).cnt;
-    const stats = db.prepare('SELECT * FROM user_stats WHERE id = "default"').get() as any;
+    const stats = db.prepare("SELECT * FROM user_stats WHERE id = 'default'").get() as any;
 
     res.json({
       success: true,

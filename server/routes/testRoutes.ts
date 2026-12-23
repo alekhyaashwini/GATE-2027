@@ -108,8 +108,10 @@ testRouter.post('/attempts/start', (req, res) => {
       }
     }
 
-    // Check if an uncompleted attempt exists for this test to resume
-    const existingAttempt = db.prepare('SELECT * FROM test_attempts WHERE test_id = ? AND is_completed = 0').get(testId) as any;
+    // Check if an uncompleted attempt exists for this test to resume (when testId is provided and forceNew is false)
+    const existingAttempt = testId && !req.body.forceNew
+      ? (db.prepare('SELECT * FROM test_attempts WHERE test_id = ? AND is_completed = 0').get(testId) as any)
+      : null;
     if (existingAttempt) {
       // Fetch already saved answers
       const answers = db.prepare('SELECT * FROM attempt_answers WHERE attempt_id = ?').all(existingAttempt.id) as any[];
@@ -126,6 +128,7 @@ testRouter.post('/attempts/start', (req, res) => {
       return res.json({
         success: true,
         isResumed: true,
+        attemptId: existingAttempt.id,
         attempt: {
           ...existingAttempt,
           isCompleted: false,
@@ -217,7 +220,7 @@ testRouter.post('/attempts/:id/answer', (req, res) => {
 testRouter.post('/attempts/:id/complete', (req, res) => {
   try {
     const { id } = req.params;
-    const { userAnswers = {}, markedForReview = {}, timeSpentSeconds = {} } = req.body;
+    const { userAnswers = {}, markedForReview = {}, timeSpentSeconds = {}, questionIds: bodyQuestionIds } = req.body;
 
     const attempt = db.prepare('SELECT * FROM test_attempts WHERE id = ?').get(id) as any;
     if (!attempt) {
@@ -226,7 +229,11 @@ testRouter.post('/attempts/:id/complete', (req, res) => {
 
     // Fetch questions for this test
     const test = db.prepare('SELECT question_ids FROM tests WHERE id = ?').get(attempt.test_id) as any;
-    let questionIds: string[] = test ? JSON.parse(test.question_ids || '[]') : Object.keys(userAnswers);
+    let questionIds: string[] = test
+      ? JSON.parse(test.question_ids || '[]')
+      : Array.isArray(bodyQuestionIds) && bodyQuestionIds.length > 0
+      ? bodyQuestionIds
+      : Object.keys(userAnswers);
 
     let totalMarks = 0;
     let positiveMarks = 0;
@@ -342,7 +349,7 @@ testRouter.post('/attempts/:id/complete', (req, res) => {
 
     // Award XP (50 XP for mock completion + bonus for score)
     const xpBonus = 50 + Math.max(0, Math.round(netScore * 5));
-    db.prepare('UPDATE user_stats SET xp = xp + ?, total_mocks_completed = total_mocks_completed + 1 WHERE id = "default"').run(xpBonus);
+    db.prepare("UPDATE user_stats SET xp = xp + ?, total_mocks_completed = total_mocks_completed + 1 WHERE id = 'default'").run(xpBonus);
 
     res.json({
       success: true,

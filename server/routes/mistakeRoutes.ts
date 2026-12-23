@@ -157,7 +157,7 @@ mistakeRouter.post('/:id/resolve', (req, res) => {
     db.prepare('UPDATE mistake_records SET resolved = 1 WHERE id = ?').run(id);
 
     // Award XP for resolving an error (20 XP)
-    db.prepare('UPDATE user_stats SET xp = xp + 20 WHERE id = "default"').run();
+    db.prepare("UPDATE user_stats SET xp = xp + 20 WHERE id = 'default'").run();
 
     res.json({ success: true, message: 'Mistake marked as permanently resolved' });
   } catch (error: any) {

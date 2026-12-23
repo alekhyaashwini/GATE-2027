@@ -1,5 +1,6 @@
 import { Question } from '../types';
 import { EXPANDED_QUESTION_BANK } from './expandedQuestionBank';
+import { RA_SAMPLE_PAPER_ALL_QUESTIONS } from './raSamplePaperQuestions';
 
 const INITIAL_BENCHMARK_QUESTIONS: Question[] = [
   // ==========================================
@@ -324,5 +325,6 @@ Option (A) is correct.`,
 
 export const QUESTION_BANK: Question[] = [
   ...INITIAL_BENCHMARK_QUESTIONS,
+  ...RA_SAMPLE_PAPER_ALL_QUESTIONS,
   ...EXPANDED_QUESTION_BANK
 ];

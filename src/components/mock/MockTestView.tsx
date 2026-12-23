@@ -1,6 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApp } from '../../context/AppContext';
 import { QUESTION_BANK } from '../../data/questionBank';
+import {
+  RA_SAMPLE_PART_A_QUESTIONS,
+  RA_SAMPLE_PART_B1_QUESTIONS,
+  RA_SAMPLE_PART_B2_QUESTIONS,
+  RA_SAMPLE_PAPER_ALL_QUESTIONS
+} from '../../data/raSamplePaperQuestions';
 import { TestSession, Question } from '../../types';
 import { KaTeXRenderer } from '../common/KaTeXRenderer';
 import { 
@@ -47,6 +53,24 @@ export const MockTestView: React.FC<{ onOpenCalculator: () => void }> = ({ onOpe
       paper: activePaper,
       durationMinutes,
       questions: selected,
+      userAnswers: {},
+      markedForReview: {},
+      startTime: Date.now(),
+      isCompleted: false,
+    };
+
+    startTestSession(session);
+    setCurrentQuestionIndex(0);
+    setLastFinishedTest(null);
+  };
+
+  const handleStartCuratedMock = (testId: string, title: string, durationMinutes: number, questions: Question[]) => {
+    const session: TestSession = {
+      id: testId,
+      title,
+      paper: 'RA',
+      durationMinutes,
+      questions,
       userAnswers: {},
       markedForReview: {},
       startTime: Date.now(),
@@ -115,6 +139,114 @@ export const MockTestView: React.FC<{ onOpenCalculator: () => void }> = ({ onOpe
             Authentic exam environment with TCS iON-style question palette, negative marking rules, timer pressure, and performance analytics.
           </p>
         </div>
+
+        {/* Official IIT Madras GATE 2027 RA Sample Paper Section */}
+        {activePaper === 'RA' && (
+          <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/40 border border-indigo-500/40 rounded-xl p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <div className="text-[11px] font-mono text-indigo-400 uppercase tracking-wider font-semibold">
+                  OFFICIAL IIT MADRAS SAMPLE PAPER · GATE 2027 RA
+                </div>
+                <h2 className="text-lg font-bold text-white mt-0.5">
+                  Robotics &amp; Automation (RA) Official Sample Mock Tests
+                </h2>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Exact 36-page IIT Madras sample paper: Part A (Common Q.11–Q.49), Part B1 (Electrical Q.50–Q.65), and Part B2 (Mechanical Q.66–Q.81).
+                </p>
+              </div>
+              <span className="px-2.5 py-1 text-[11px] font-mono font-bold rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 self-start">
+                74 Verified Questions
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                <div>
+                  <div className="text-[10px] font-mono text-sky-400 uppercase font-bold">Track B1 · Electrical Stream</div>
+                  <h3 className="text-sm font-bold text-white mt-1">Sample Paper: Part A + B1</h3>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Common Robotics/Math (Q.11–Q.49) + Electrical &amp; Control (Q.50–Q.65).
+                  </p>
+                  <div className="mt-2 text-[11px] font-mono text-slate-300 space-y-0.5">
+                    <div>Questions: <strong>58 Qs</strong> · Marks: <strong>88</strong></div>
+                    <div>Duration: <strong>150 Minutes</strong></div>
+                  </div>
+                </div>
+                <button
+                  onClick={() =>
+                    handleStartCuratedMock(
+                      'mock-ra-sample-2027-b1',
+                      'GATE 2027 RA Official Sample Paper (Part A + B1 Electrical)',
+                      150,
+                      [...RA_SAMPLE_PART_A_QUESTIONS, ...RA_SAMPLE_PART_B1_QUESTIONS]
+                    )
+                  }
+                  className="w-full py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Play className="w-3.5 h-3.5 fill-white" />
+                  <span>Start Part A + B1 Mock</span>
+                </button>
+              </div>
+
+              <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                <div>
+                  <div className="text-[10px] font-mono text-emerald-400 uppercase font-bold">Track B2 · Mechanical Stream</div>
+                  <h3 className="text-sm font-bold text-white mt-1">Sample Paper: Part A + B2</h3>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Common Robotics/Math (Q.11–Q.49) + Mechanics &amp; Design (Q.66–Q.81).
+                  </p>
+                  <div className="mt-2 text-[11px] font-mono text-slate-300 space-y-0.5">
+                    <div>Questions: <strong>55 Qs</strong> · Marks: <strong>85</strong></div>
+                    <div>Duration: <strong>150 Minutes</strong></div>
+                  </div>
+                </div>
+                <button
+                  onClick={() =>
+                    handleStartCuratedMock(
+                      'mock-ra-sample-2027-b2',
+                      'GATE 2027 RA Official Sample Paper (Part A + B2 Mechanical)',
+                      150,
+                      [...RA_SAMPLE_PART_A_QUESTIONS, ...RA_SAMPLE_PART_B2_QUESTIONS]
+                    )
+                  }
+                  className="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Play className="w-3.5 h-3.5 fill-white" />
+                  <span>Start Part A + B2 Mock</span>
+                </button>
+              </div>
+
+              <div className="bg-slate-950/70 border border-indigo-500/40 rounded-xl p-4 flex flex-col justify-between space-y-3">
+                <div>
+                  <div className="text-[10px] font-mono text-amber-400 uppercase font-bold">Complete Official Set</div>
+                  <h3 className="text-sm font-bold text-white mt-1">Full Sample Paper (All Parts)</h3>
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    All 74 technical questions across Part A, Part B1, and Part B2 in exact order.
+                  </p>
+                  <div className="mt-2 text-[11px] font-mono text-slate-300 space-y-0.5">
+                    <div>Questions: <strong>74 Qs</strong> · Marks: <strong>113</strong></div>
+                    <div>Duration: <strong>180 Minutes</strong></div>
+                  </div>
+                </div>
+                <button
+                  onClick={() =>
+                    handleStartCuratedMock(
+                      'mock-ra-sample-2027-all',
+                      'GATE 2027 RA Official Sample Paper (Complete 74-Q Set)',
+                      180,
+                      RA_SAMPLE_PAPER_ALL_QUESTIONS
+                    )
+                  }
+                  className="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Play className="w-3.5 h-3.5 fill-white" />
+                  <span>Start Full 74-Q Sample</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Test Options Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -361,6 +493,12 @@ export const MockTestView: React.FC<{ onOpenCalculator: () => void }> = ({ onOpe
                   <KaTeXRenderer content={q.text} />
                 </div>
 
+                {q.imageUrl && (
+                  <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 max-w-md">
+                    <img src={q.imageUrl} alt={`Diagram for ${q.id}`} className="w-full h-auto rounded" />
+                  </div>
+                )}
+
                 <div className="text-xs bg-slate-950 p-3 rounded-lg border border-slate-800 text-slate-300 space-y-1">
                   <div>
                     <strong className="text-slate-400">Your Answer: </strong>
@@ -460,6 +598,12 @@ export const MockTestView: React.FC<{ onOpenCalculator: () => void }> = ({ onOpe
               <div className="text-sm text-slate-100 font-sans leading-relaxed pt-4">
                 <KaTeXRenderer content={currentQ.text} />
               </div>
+
+              {currentQ.imageUrl && (
+                <div className="mt-4 bg-slate-950 border border-slate-800 rounded-xl p-3 max-w-lg">
+                  <img src={currentQ.imageUrl} alt={`Diagram for ${currentQ.id}`} className="w-full h-auto rounded" />
+                </div>
+              )}
 
               {/* Options / Input */}
               <div className="mt-6 space-y-2">

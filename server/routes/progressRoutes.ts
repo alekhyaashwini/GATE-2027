@@ -10,7 +10,7 @@ progressRouter.get('/dashboard', (req, res) => {
     const cleanPaper = String(paper).toUpperCase();
 
     // 1. User stats
-    const stats = db.prepare('SELECT * FROM user_stats WHERE id = "default"').get() as any;
+    const stats = db.prepare("SELECT * FROM user_stats WHERE id = 'default'").get() as any;
 
     // 2. Syllabus coverage
     const totalNodes = db.prepare('SELECT COUNT(*) as count FROM syllabus_nodes WHERE paper = ?').get(cleanPaper) as any;
@@ -147,7 +147,7 @@ progressRouter.post('/activity', (req, res) => {
     const { activityType = 'study' } = req.body; // 'study' | 'practice' | 'note' | 'mock'
     const today = new Date().toISOString().split('T')[0];
 
-    const stats = db.prepare('SELECT * FROM user_stats WHERE id = "default"').get() as any;
+    const stats = db.prepare("SELECT * FROM user_stats WHERE id = 'default'").get() as any;
     let history = stats.study_history ? JSON.parse(stats.study_history) : {};
 
     if (!history[today]) {
@@ -171,7 +171,7 @@ progressRouter.post('/activity', (req, res) => {
         // Missed a day
         if (stats.streak_freezes > 0) {
           // Use streak freeze
-          db.prepare('UPDATE user_stats SET streak_freezes = streak_freezes - 1 WHERE id = "default"').run();
+          db.prepare("UPDATE user_stats SET streak_freezes = streak_freezes - 1 WHERE id = 'default'").run();
           newStreak += 1;
         } else {
           newStreak = 1;
@@ -183,7 +183,7 @@ progressRouter.post('/activity', (req, res) => {
     db.prepare(`
       UPDATE user_stats 
       SET last_active_date = ?, streak_days = ?, longest_streak = ?, study_history = ?
-      WHERE id = "default"
+      WHERE id = 'default'
     `).run(today, newStreak, newLongest, JSON.stringify(history));
 
     res.json({
@@ -205,12 +205,12 @@ progressRouter.post('/xp', (req, res) => {
       return res.status(400).json({ success: false, error: 'Valid XP amount required' });
     }
 
-    const stats = db.prepare('SELECT xp, level FROM user_stats WHERE id = "default"').get() as any;
+    const stats = db.prepare("SELECT xp, level FROM user_stats WHERE id = 'default'").get() as any;
     const newXp = stats.xp + amount;
     // Simple level curve: Level = 1 + floor(XP / 200)
     const newLevel = 1 + Math.floor(newXp / 200);
 
-    db.prepare('UPDATE user_stats SET xp = ?, level = ? WHERE id = "default"').run(newXp, newLevel);
+    db.prepare("UPDATE user_stats SET xp = ?, level = ? WHERE id = 'default'").run(newXp, newLevel);
 
     // Log progress event
     const eventId = `event-${Date.now()}`;
