@@ -5,10 +5,11 @@
 
 ---
 
-## 🌐 Website Link
+## 🌐 Website & Live Demo
 
-- 🔗 **Official Website & Repository**: [https://github.com/alekhyaashwini/GATE-2027](https://github.com/alekhyaashwini/GATE-2027)
-- 🚀 **Live Web Application**: [https://alekhyaashwini.github.io/GATE-2027/](https://alekhyaashwini.github.io/GATE-2027/)
+- 🚀 **Live Web Application**: [**https://alekhyaashwini.github.io/GATE-2027/**](https://alekhyaashwini.github.io/GATE-2027/)
+- 🔗 **Official GitHub Repository**: [**https://github.com/alekhyaashwini/GATE-2027**](https://github.com/alekhyaashwini/GATE-2027)
+- 💻 **Local Full-Stack Mode (SQLite + AI Buddy)**: Run `npm run dev` and open `http://localhost:3000`
 
 ---
 
@@ -75,10 +76,16 @@ No fluff. No distracting gimmicks. Just deep mathematical rigor, official TCS iO
   - Circle 3: Top Priority Bleed Topic severity ring.
 - **Focus Matrix**: Direct 1-click CTAs to review specific notes and practice targeted weakness questions.
 
-### 7. 🎬 Curated Video Masterclasses
+### 7. 🎬 Curated Video Masterclasses & 75+ RA Vault
 - Multi-lecture in-modal selector for each topic (Derivations, Visual Intuition, Exam Problem Solving).
-- Privacy-enhanced player (`youtube-nocookie.com`) with direct **Watch on YouTube** and **Search on YouTube** 1-click launchers.
-- Built-in live lecture scratchpad that persists your derivation notes to browser storage.
+- **75+ Marks RA Blueprint & Vault**: Live SQLite mark-target tracker (`GA 13+ / Part A 46+ / Part B 18+`) with curated **IIT Madras**, **NPTEL**, and **GATE Overflow** resources plus custom link saving.
+
+### 8. 🎮 Game Lab & 20-Min Addictive Study Loop
+- **All-in-One Study Loop**: Combines **Kaizen + Pomodoro**, **Chunking**, **Cornell Flashcards**, **Blank Sheet Blurting**, **Feynman Method (Teach Nova)**, and **Active Recall** into one guided 20-minute flow.
+- **4 Arcade Mini-Games**: *Spot the Sabotage* (Trap Detective), *Tool-Deck Battler* (2-Card Combos), *Intuition Bet & Bluff* (Predict & Simulate), and *Concept Escape Room* (3-Lock Chained Vaults).
+
+### 9. 💬 Nova — Conversational AI Study Friend
+- Persistent floating study friend (`gemini-2.5-flash` + smart local fallback) with optional **voice input/output** and live awareness of your current Game Lab challenge.
 
 ---
 
@@ -157,8 +164,8 @@ General Aptitude (15 Marks)
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/your-username/gate-quest-2027.git
-   cd gate-quest-2027
+   git clone https://github.com/alekhyaashwini/GATE-2027.git
+   cd GATE-2027
    ```
 
 2. **Install dependencies:**
@@ -183,19 +190,22 @@ GATE 2027/
 ├── src/
 │   ├── components/
 │   │   ├── aptitude/         # General Aptitude (15M) Workspace (250 Qs, Mock, Formulas)
+│   │   ├── buddy/            # Nova Conversational Study Friend Drawer (Voice + Chat)
 │   │   ├── common/           # Header, Countdown, Calculator, VideoModal, KaTeXRenderer
+│   │   ├── dashboard/        # Interactive Prep Dashboard, Quick Launch & Topic Checklist
 │   │   ├── formulas/         # Formula Cheat Sheets View & LaTeX Exporter
+│   │   ├── game/             # Game Lab (Study Loop, 4 Arcade Modes & 75+ RA Vault)
 │   │   ├── mistakes/         # Mistake Analyzer & Error Diagnostic Doctor Modal
 │   │   ├── mock/             # Full 180-Min & Sectional GATE Mock Tests
-│   │   ├── notes/            # Structured Notes Workspace & Diagnostic Checkpoints
-│   │   ├── practice/         # Practice Arena (Filters, Question Player, Solutions)
+│   │   ├── notes/            # Notes & Formulas Hub + Structured Notes Workspace
+│   │   ├── practice/         # Practice & Mocks Hub + Practice Arena
 │   │   ├── simulations/      # Interactive Physics & Robotic Visualizers
 │   │   └── syllabus/         # Syllabus Quest, Guided Roadmaps & Milestones
 │   ├── context/              # AppContext (Mastery, Progress, Bookmarks, Test Sessions)
-│   ├── data/                 # 930+ Question Bank, Formulas, Notes, Syllabus Data
+│   ├── data/                 # 930+ Question Bank, Study Loop Chunks, Game Lab Data, Syllabus
 │   └── types/                # TypeScript Interfaces (Question, SyllabusNode, etc.)
 ├── server/
-│   ├── routes/               # Express REST APIs (questions, syllabus, notes, mistakes, mock)
+│   ├── routes/               # Express REST APIs (game, buddy, ra-blueprint, questions, etc.)
 │   └── db.ts                 # SQLite Database initialization, schemas & WAL configuration
 ├── gate_quest_2027.db        # SQLite Database (seeded with 933 questions & 15 syllabus nodes)
 ├── test_backend.ts           # Complete backend verification suite (8 test categories)
