@@ -7,9 +7,9 @@
 
 ## 🌐 Website & Live Demo
 
-- 🚀 **Live Web Application**: [**https://alekhyaashwini.github.io/GATE-2027/**](https://alekhyaashwini.github.io/GATE-2027/)
+- 🚀 **Live Local Application**: [**http://localhost:3000**](http://localhost:3000) *(via `npm run dev` — full SQLite + Nova AI Buddy backend)*
+- 🌍 **GitHub Pages Live Web App**: [**https://alekhyaashwini.github.io/GATE-2027/**](https://alekhyaashwini.github.io/GATE-2027/)
 - 🔗 **Official GitHub Repository**: [**https://github.com/alekhyaashwini/GATE-2027**](https://github.com/alekhyaashwini/GATE-2027)
-- 💻 **Local Full-Stack Mode (SQLite + AI Buddy)**: Run `npm run dev` and open `http://localhost:3000`
 
 ---
 
