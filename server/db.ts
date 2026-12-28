@@ -259,18 +259,68 @@ export function initDatabase() {
       date_bookmarked TEXT NOT NULL
     );
 
+    -- 18. Game Lab Arcade Profile
+    CREATE TABLE IF NOT EXISTS game_profile (
+      id TEXT PRIMARY KEY,
+      coins INTEGER DEFAULT 100,
+      arcade_xp INTEGER DEFAULT 0,
+      best_combo INTEGER DEFAULT 0,
+      sabotages_caught INTEGER DEFAULT 0,
+      decks_won INTEGER DEFAULT 0,
+      escapes_cleared INTEGER DEFAULT 0,
+      bets_won INTEGER DEFAULT 0,
+      games_played INTEGER DEFAULT 0,
+      updated_at TEXT NOT NULL
+    );
+
+    -- 19. Game Lab Sessions
+    CREATE TABLE IF NOT EXISTS game_sessions (
+      id TEXT PRIMARY KEY,
+      mode TEXT NOT NULL,
+      paper TEXT NOT NULL,
+      topic_id TEXT,
+      score INTEGER DEFAULT 0,
+      xp_earned INTEGER DEFAULT 0,
+      coins_delta INTEGER DEFAULT 0,
+      max_combo INTEGER DEFAULT 0,
+      accuracy REAL DEFAULT 0,
+      details_json TEXT,
+      created_at TEXT NOT NULL
+    );
+
+    -- 20. Study Buddy ("Nova") Chat Messages
+    CREATE TABLE IF NOT EXISTS buddy_messages (
+      id TEXT PRIMARY KEY,
+      role TEXT NOT NULL,
+      content TEXT NOT NULL,
+      paper TEXT,
+      context_mode TEXT,
+      topic_id TEXT,
+      created_at TEXT NOT NULL
+    );
+
     -- Indices for fast lookups & filters
     CREATE INDEX IF NOT EXISTS idx_syllabus_paper ON syllabus_nodes(paper);
     CREATE INDEX IF NOT EXISTS idx_questions_paper_topic ON questions(paper, topic_id);
     CREATE INDEX IF NOT EXISTS idx_mistakes_paper_resolved ON mistake_records(paper, resolved);
     CREATE INDEX IF NOT EXISTS idx_revision_next_date ON revision_cards(next_review_date);
     CREATE INDEX IF NOT EXISTS idx_attempt_answers_attempt ON attempt_answers(attempt_id);
+    CREATE INDEX IF NOT EXISTS idx_game_sessions_created ON game_sessions(created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_buddy_messages_created ON buddy_messages(created_at ASC);
   `);
 
   seedDefaultData();
 }
 
 function seedDefaultData() {
+  // 0. Default Game Profile
+  const checkGameProfile = db.prepare("SELECT COUNT(*) as count FROM game_profile WHERE id = 'default'").get() as { count: number };
+  if (checkGameProfile.count === 0) {
+    db.prepare(`
+      INSERT INTO game_profile (id, coins, arcade_xp, best_combo, sabotages_caught, decks_won, escapes_cleared, bets_won, games_played, updated_at)
+      VALUES ('default', 100, 0, 0, 0, 0, 0, 0, 0, ?)
+    `).run(new Date().toISOString());
+  }
   // 1. Papers
   const checkPapers = db.prepare('SELECT COUNT(*) as count FROM papers').get() as { count: number };
   if (checkPapers.count === 0) {
@@ -362,6 +412,71 @@ function seedDefaultData() {
           );
         });
       }
+    });
+
+    // Seed verified official GATE RA papers & NPTEL RA video courses
+    const raCuratedResources = [
+      {
+        id: 'res-ra-official-portal',
+        topicId: 'ra-robotics-kinematics-transforms',
+        title: 'IIT Madras Official GATE 2027 Portal (Syllabus & Mock Links)',
+        provider: 'IIT Madras',
+        url: 'https://gate2027.iitm.ac.in/',
+        type: 'Official Paper'
+      },
+      {
+        id: 'res-ra-nptel-pratihar',
+        topicId: 'ra-robotics-kinematics-transforms',
+        title: 'NPTEL: Robotics (Prof. D. K. Pratihar, IIT Kharagpur)',
+        provider: 'NPTEL / SWAYAM',
+        url: 'https://nptel.ac.in/courses/112105249',
+        type: 'Video'
+      },
+      {
+        id: 'res-ra-nptel-dasgupta',
+        topicId: 'ra-robotics-kinematics-transforms',
+        title: 'NPTEL: Mechanism and Robot Kinematics (Prof. Anirvan DasGupta)',
+        provider: 'NPTEL / SWAYAM',
+        url: 'https://nptel.ac.in/courses/112105236',
+        type: 'Video'
+      },
+      {
+        id: 'res-ra-nptel-control',
+        topicId: 'ra-b1-control-systems',
+        title: 'NPTEL: Control Engineering & Stability (IIT Madras)',
+        provider: 'NPTEL / SWAYAM',
+        url: 'https://nptel.ac.in/courses/108106098',
+        type: 'Video'
+      },
+      {
+        id: 'res-ra-nptel-mechatronics',
+        topicId: 'ra-mechatronics-circuits-sensors',
+        title: 'NPTEL: Mechatronics & Manufacturing Automation',
+        provider: 'NPTEL / SWAYAM',
+        url: 'https://nptel.ac.in/courses/112103174',
+        type: 'Video'
+      },
+      {
+        id: 'res-ra-nptel-plc',
+        topicId: 'ra-cim-plc-automation',
+        title: 'NPTEL: Industrial Automation and Control (PLC & SCADA)',
+        provider: 'NPTEL / SWAYAM',
+        url: 'https://nptel.ac.in/courses/108105062',
+        type: 'Video'
+      },
+      {
+        id: 'res-ra-gateoverflow',
+        topicId: 'ra-math-la',
+        title: 'GATE Overflow Community PYQ Archive & Discussions',
+        provider: 'GATE Overflow',
+        url: 'https://gateoverflow.in/',
+        type: 'Question Bank'
+      }
+    ];
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    raCuratedResources.forEach(item => {
+      upsertRes.run(item.id, 'RA', item.topicId, item.title, item.provider, item.url, item.type, todayStr);
     });
   } catch (syncErr) {
     console.warn('Resource sync notice:', syncErr);

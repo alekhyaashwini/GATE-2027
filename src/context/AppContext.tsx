@@ -12,7 +12,7 @@ import { SYLLABUS_NODES } from '../data/syllabusData';
 import { QUESTION_BANK } from '../data/questionBank';
 import { DETAILED_TOPIC_NOTES } from '../data/topicNotesData';
 
-export type ActiveTab = 'dashboard' | 'syllabus' | 'practice' | 'mock' | 'aptitude' | 'simulations' | 'notes' | 'formulas';
+export type ActiveTab = 'dashboard' | 'syllabus' | 'practice' | 'mock' | 'aptitude' | 'simulations' | 'arcade' | 'notes' | 'formulas';
 
 interface AppContextType {
   activePaper: PaperType;

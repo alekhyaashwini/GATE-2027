@@ -15,7 +15,11 @@ import {
   Target,
   Sparkles,
   Cpu,
-  Brain
+  Brain,
+  Gamepad2,
+  MessageCircle,
+  AlertCircle,
+  FileText
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 
@@ -268,8 +272,25 @@ const formatDate = (s: string) => {
 const calcPercent = (part: number, total: number) => 
   total > 0 ? Math.round((part / total) * 100) : 0;
 
-export const DashboardView: React.FC = () => {
-  const { activePaper, setActivePaper, setActiveTab } = useApp();
+interface DashboardViewProps {
+  onOpenNova?: () => void;
+  onOpenMistakeAnalyzer?: () => void;
+  onOpenStreakTracker?: () => void;
+}
+
+export const DashboardView: React.FC<DashboardViewProps> = ({
+  onOpenNova,
+  onOpenMistakeAnalyzer,
+  onOpenStreakTracker
+}) => {
+  const { activePaper, setActivePaper, setActiveTab, setTargetExamDate, earnXp, recordDailyActivity } = useApp();
+  const [actionToast, setActionToast] = useState<string | null>(null);
+  const [phaseFilter, setPhaseFilter] = useState<'all' | 1 | 2>('all');
+
+  const showToast = (msg: string) => {
+    setActionToast(msg);
+    setTimeout(() => setActionToast(prev => (prev === msg ? null : prev)), 2800);
+  };
 
   // Dashboard state: strictly RA or DA
   const [state, setState] = useState<DashboardState>(() => {
@@ -464,16 +485,22 @@ export const DashboardView: React.FC = () => {
   };
 
   // Add study hours
-  const handleAddHours = () => {
-    const val = parseFloat(hourInput);
-    if (isNaN(val) || val <= 0 || val > 18) return;
+  const handleAddHours = (presetHours?: number) => {
+    const val = presetHours ?? parseFloat(hourInput);
+    if (isNaN(val) || val <= 0 || val > 18) {
+      showToast('Enter hours between 0.5 and 18');
+      return;
+    }
     const currentToday = state.hours[todayIso] || 0;
     const updated = Math.round((currentToday + val) * 10) / 10;
     setState(prev => ({
       ...prev,
       hours: { ...prev.hours, [todayIso]: updated }
     }));
-    setHourInput('');
+    if (!presetHours) setHourInput('');
+    recordDailyActivity('study');
+    earnXp(Math.round(val * 10), `Logged ${val}h study`);
+    showToast(`Logged +${val}h! Today total: ${updated}h`);
   };
 
   // Undo today's hours
@@ -483,17 +510,23 @@ export const DashboardView: React.FC = () => {
       delete nextHours[todayIso];
       return { ...prev, hours: nextHours };
     });
+    showToast("Reset today's logged hours");
   };
 
   // Add mock score
   const handleAddMock = () => {
     const score = parseFloat(mockScoreInput);
-    if (isNaN(score) || score < 0 || score > 100) return;
+    if (isNaN(score) || score < 0 || score > 100) {
+      showToast('Enter a mock score between 0 and 100');
+      return;
+    }
     const d = mockDateInput || todayIso;
     const updatedMocks = [...state.mocks, { d, s: Math.round(score * 10) / 10 }];
     updatedMocks.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
     setState(prev => ({ ...prev, mocks: updatedMocks }));
     setMockScoreInput('');
+    recordDailyActivity('mock');
+    showToast(`Added mock score: ${Math.round(score * 10) / 10}/100`);
   };
 
   // Delete mock score
@@ -503,12 +536,15 @@ export const DashboardView: React.FC = () => {
       nextMocks.splice(idx, 1);
       return { ...prev, mocks: nextMocks };
     });
+    showToast('Removed mock entry');
   };
 
   // Update exam date
   const handleUpdateExamDate = () => {
     if (!examDateInput) return;
     setState(prev => ({ ...prev, exam: examDateInput }));
+    setTargetExamDate(`${examDateInput}T09:00:00Z`);
+    showToast(`Updated exam target to ${formatDate(examDateInput)}`);
   };
 
   // Switch Track between RA and DA
@@ -569,10 +605,22 @@ export const DashboardView: React.FC = () => {
         </div>
       </div>
 
-      {/* KPI Cards Grid */}
+      {/* Toast Feedback Banner */}
+      {actionToast && (
+        <div className="mb-4 px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-semibold flex items-center gap-2 shadow-sm">
+          <CheckCircle2 className="w-4 h-4 shrink-0" />
+          <span>{actionToast}</span>
+        </div>
+      )}
+
+      {/* KPI Cards Grid (Interactive) */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 mb-6">
         {/* KPI 1: Days Left */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-xs">
+        <button
+          type="button"
+          onClick={() => document.getElementById('dashboard-exam-date')?.scrollIntoView({ behavior: 'smooth', block: 'center' })}
+          className="text-left bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-amber-500/40 rounded-xl p-4 flex flex-col justify-between shadow-xs transition-all cursor-pointer"
+        >
           <div>
             <div className="text-3xl font-extrabold text-white tracking-tight">
               {Math.max(daysLeft, 0)}
@@ -588,10 +636,14 @@ export const DashboardView: React.FC = () => {
               style={{ width: `${Math.min(100, Math.max(5, (daysLeft / 450) * 100))}%` }} 
             />
           </div>
-        </div>
+        </button>
 
         {/* KPI 2: Syllabus Done */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab('syllabus')}
+          className="text-left bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-emerald-500/40 rounded-xl p-4 flex flex-col justify-between shadow-xs transition-all cursor-pointer"
+        >
           <div>
             <div className="text-3xl font-extrabold text-white tracking-tight">
               {syllabusPercent}%
@@ -607,10 +659,14 @@ export const DashboardView: React.FC = () => {
               style={{ width: `${syllabusPercent}%` }} 
             />
           </div>
-        </div>
+        </button>
 
         {/* KPI 3: Hours Logged */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-xs">
+        <button
+          type="button"
+          onClick={() => document.getElementById('dashboard-log-hours')?.focus()}
+          className="text-left bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-indigo-500/40 rounded-xl p-4 flex flex-col justify-between shadow-xs transition-all cursor-pointer"
+        >
           <div>
             <div className="text-3xl font-extrabold text-white tracking-tight">
               {totalHoursLogged % 1 === 0 ? totalHoursLogged : totalHoursLogged.toFixed(1)}
@@ -626,10 +682,14 @@ export const DashboardView: React.FC = () => {
               style={{ width: `${Math.min(100, (totalHoursLogged / PLAN_TOTAL_HOURS) * 100)}%` }} 
             />
           </div>
-        </div>
+        </button>
 
         {/* KPI 4: Mocks Taken */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab('mock')}
+          className="text-left bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-purple-500/40 rounded-xl p-4 flex flex-col justify-between shadow-xs transition-all cursor-pointer"
+        >
           <div>
             <div className="text-3xl font-extrabold text-white tracking-tight">
               {state.mocks.length}
@@ -646,10 +706,14 @@ export const DashboardView: React.FC = () => {
               <span>No mocks logged</span>
             )}
           </div>
-        </div>
+        </button>
 
         {/* KPI 5: Study Streak */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col justify-between shadow-xs col-span-2 sm:col-span-1">
+        <button
+          type="button"
+          onClick={() => onOpenStreakTracker?.()}
+          className="text-left bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-orange-500/40 rounded-xl p-4 flex flex-col justify-between shadow-xs col-span-2 sm:col-span-1 transition-all cursor-pointer"
+        >
           <div>
             <div className="text-3xl font-extrabold text-white tracking-tight flex items-center gap-1.5">
               <span>{streak}</span>
@@ -666,7 +730,75 @@ export const DashboardView: React.FC = () => {
               <span>Log study today to start streak</span>
             )}
           </div>
-        </div>
+        </button>
+      </div>
+
+      {/* Quick Launch Hub: Game Lab, Nova Friend, Practice & Mocks, Notes & Formulas */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-6">
+        <button
+          type="button"
+          onClick={() => setActiveTab('arcade')}
+          className="bg-gradient-to-br from-indigo-600/25 to-violet-600/20 hover:from-indigo-600/40 hover:to-violet-600/35 border border-indigo-500/40 rounded-xl p-3.5 text-left transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <Gamepad2 className="w-5 h-5 text-amber-400" />
+            <ChevronRight className="w-4 h-4 text-indigo-300 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+          <div className="text-sm font-bold text-white mt-2">20m Study Loop & Games</div>
+          <div className="text-[11px] text-indigo-200/80">Pomodoro, Blurting, Feynman & Arcade</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenNova?.()}
+          className="bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-indigo-400/50 rounded-xl p-3.5 text-left transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <MessageCircle className="w-5 h-5 text-indigo-400" />
+            <ChevronRight className="w-4 h-4 text-slate-500 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+          <div className="text-sm font-bold text-white mt-2">Talk to Nova</div>
+          <div className="text-[11px] text-slate-400">Your AI study friend</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('practice')}
+          className="bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-400/50 rounded-xl p-3.5 text-left transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <Target className="w-5 h-5 text-emerald-400" />
+            <ChevronRight className="w-4 h-4 text-slate-500 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+          <div className="text-sm font-bold text-white mt-2">Practice & Mocks</div>
+          <div className="text-[11px] text-slate-400">930+ Qs & Timed Tests</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('notes')}
+          className="bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-400/50 rounded-xl p-3.5 text-left transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <FileText className="w-5 h-5 text-amber-400" />
+            <ChevronRight className="w-4 h-4 text-slate-500 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+          <div className="text-sm font-bold text-white mt-2">Notes & Formulas</div>
+          <div className="text-[11px] text-slate-400">Derivations & Cheat Sheets</div>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onOpenMistakeAnalyzer?.()}
+          className="bg-slate-900/90 hover:bg-slate-800/90 border border-slate-800 hover:border-rose-400/50 rounded-xl p-3.5 text-left transition-all cursor-pointer group"
+        >
+          <div className="flex items-center justify-between">
+            <AlertCircle className="w-5 h-5 text-rose-400" />
+            <ChevronRight className="w-4 h-4 text-slate-500 group-hover:translate-x-0.5 transition-transform" />
+          </div>
+          <div className="text-sm font-bold text-white mt-2">Mistake Doctor</div>
+          <div className="text-[11px] text-slate-400">Diagnose & Fix Weak Spots</div>
+        </button>
       </div>
 
       {/* Phase Timeline Section */}
@@ -757,16 +889,25 @@ export const DashboardView: React.FC = () => {
 
           <div className="pt-3 border-t border-slate-800/80">
             {nextUncheckedSubject && nextUncheckedTopic ? (
-              <div className="flex items-start gap-2 text-xs">
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-                <div>
-                  <span className="text-slate-400">Next Recommended Topic: </span>
-                  <strong className={state.selectedTrack === 'RA' ? 'text-amber-400' : 'text-teal-400'}>
-                    {nextUncheckedSubject.name}
-                  </strong>
-                  <span className="text-slate-400"> → </span>
-                  <span className="text-white font-medium underline underline-offset-2">{nextUncheckedTopic}</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="flex items-start gap-2 flex-1 min-w-[200px]">
+                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <div>
+                    <span className="text-slate-400">Next Recommended Topic: </span>
+                    <strong className={state.selectedTrack === 'RA' ? 'text-amber-400' : 'text-teal-400'}>
+                      {nextUncheckedSubject.name}
+                    </strong>
+                    <span className="text-slate-400"> → </span>
+                    <span className="text-white font-medium underline underline-offset-2">{nextUncheckedTopic}</span>
+                  </div>
                 </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('notes')}
+                  className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 font-semibold shrink-0 cursor-pointer"
+                >
+                  Study Now →
+                </button>
               </div>
             ) : (
               <div className="text-xs text-emerald-400 font-medium flex items-center gap-1.5">
@@ -785,8 +926,9 @@ export const DashboardView: React.FC = () => {
               <span>Log Study Hours</span>
             </h2>
 
-            <div className="flex flex-wrap items-center gap-2 mb-4">
+            <div className="flex flex-wrap items-center gap-2 mb-3">
               <input
+                id="dashboard-log-hours"
                 type="number"
                 min="0"
                 max="18"
@@ -798,20 +940,36 @@ export const DashboardView: React.FC = () => {
                 className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white placeholder-slate-500 w-36 focus:outline-hidden focus:border-indigo-500 font-mono"
               />
               <button
-                onClick={handleAddHours}
-                className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs px-4 py-2.5 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm"
+                type="button"
+                onClick={() => handleAddHours()}
+                className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs px-4 py-2.5 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add to Today</span>
               </button>
               <button
+                type="button"
                 onClick={handleUndoHours}
                 title="Reset today's hours"
-                className="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 py-2.5 rounded-lg border border-slate-700 transition-colors flex items-center gap-1"
+                className="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 py-2.5 rounded-lg border border-slate-700 transition-colors flex items-center gap-1 cursor-pointer"
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Undo</span>
               </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 mb-3">
+              <span className="text-[11px] font-mono text-slate-500 mr-1">Quick log:</span>
+              {[1, 2, 3].map(h => (
+                <button
+                  key={h}
+                  type="button"
+                  onClick={() => handleAddHours(h)}
+                  className="px-2.5 py-1 rounded-md bg-slate-950 hover:bg-indigo-500/20 border border-slate-800 hover:border-indigo-500/40 text-xs font-mono text-indigo-300 transition-colors cursor-pointer"
+                >
+                  +{h}h
+                </button>
+              ))}
             </div>
           </div>
 
@@ -948,7 +1106,7 @@ export const DashboardView: React.FC = () => {
         </div>
 
         {/* Card: Exam Date & Goal Setter */}
-        <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-xs flex flex-col justify-between">
+        <div id="dashboard-exam-date" className="bg-slate-900/90 border border-slate-800 rounded-xl p-5 shadow-xs flex flex-col justify-between">
           <div>
             <h2 className="text-sm font-bold uppercase tracking-wider text-slate-300 flex items-center gap-2 mb-3">
               <Calendar className="w-4 h-4 text-amber-400" />
@@ -963,8 +1121,9 @@ export const DashboardView: React.FC = () => {
                 className="bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-hidden focus:border-amber-500 font-mono"
               />
               <button
+                type="button"
                 onClick={handleUpdateExamDate}
-                className="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-3.5 py-2.5 rounded-lg border border-slate-700 transition-colors"
+                className="bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs px-3.5 py-2.5 rounded-lg border border-slate-700 transition-colors cursor-pointer"
               >
                 Update Date
               </button>
@@ -983,10 +1142,11 @@ export const DashboardView: React.FC = () => {
           <div className="pt-4 border-t border-slate-800 mt-4 flex items-center justify-between text-xs">
             <span className="text-slate-400">Looking for subject notes?</span>
             <button
+              type="button"
               onClick={() => setActiveTab('notes')}
-              className="text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 transition-colors"
+              className="text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1 transition-colors cursor-pointer"
             >
-              <span>Open Notes Workspace</span>
+              <span>Open Notes & Formulas</span>
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -1005,14 +1165,32 @@ export const DashboardView: React.FC = () => {
               Check off topics as you finish theory & PYQs. Your overall completion percentage and next recommendation automatically recalculate.
             </p>
           </div>
-          <div className="text-xs font-mono text-emerald-400 font-semibold self-start sm:self-auto bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20">
-            {doneTopics} of {totalTopics} Topics Completed ({syllabusPercent}%)
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-xs">
+              {(['all', 1, 2] as const).map(p => (
+                <button
+                  key={String(p)}
+                  type="button"
+                  onClick={() => setPhaseFilter(p)}
+                  className={`px-2.5 py-1 rounded-md font-mono transition-colors cursor-pointer ${
+                    phaseFilter === p ? 'bg-indigo-600 text-white font-bold' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {p === 'all' ? 'All' : `Phase ${p}`}
+                </button>
+              ))}
+            </div>
+            <div className="text-xs font-mono text-emerald-400 font-semibold bg-emerald-500/10 px-3 py-1 rounded-lg border border-emerald-500/20">
+              {doneTopics} of {totalTopics} Topics ({syllabusPercent}%)
+            </div>
           </div>
         </div>
 
         {/* Subjects Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {currentSubjects.map(subj => {
+          {currentSubjects
+            .filter(subj => phaseFilter === 'all' || subj.phase === phaseFilter)
+            .map(subj => {
             const completedCount = subj.topics.filter((_, idx) => state.done[`${subj.id}_${idx}`]).length;
             const pct = calcPercent(completedCount, subj.topics.length);
             const isCompleted = pct === 100;
@@ -1076,12 +1254,21 @@ export const DashboardView: React.FC = () => {
 
                 <div className="pt-3 border-t border-slate-800/60 mt-3 text-[11px] text-slate-500 flex justify-between items-center">
                   <span>{completedCount} / {subj.topics.length} done</span>
-                  {isCompleted && (
-                    <span className="text-emerald-400 font-semibold flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3" />
-                      <span>Mastered</span>
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {isCompleted && (
+                      <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>Mastered</span>
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('practice')}
+                      className="text-indigo-400 hover:text-indigo-300 font-semibold cursor-pointer"
+                    >
+                      Practice →
+                    </button>
+                  </div>
                 </div>
               </div>
             );

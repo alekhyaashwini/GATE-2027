@@ -16,6 +16,9 @@ import { progressRouter } from './server/routes/progressRoutes.js';
 import { targetRouter } from './server/routes/targetRoutes.js';
 import { backupRouter } from './server/routes/backupRoutes.js';
 import { syncRouter } from './server/routes/syncRoutes.js';
+import { gameRouter } from './server/routes/gameRoutes.js';
+import { buddyRouter } from './server/routes/buddyRoutes.js';
+import { raBlueprintRouter } from './server/routes/raBlueprintRoutes.js';
 
 dotenv.config();
 
@@ -48,6 +51,9 @@ app.use('/api/progress', progressRouter);
 app.use('/api/targets', targetRouter);
 app.use('/api/backup', backupRouter);
 app.use('/api/sync', syncRouter);
+app.use('/api/game', gameRouter);
+app.use('/api/buddy', buddyRouter);
+app.use('/api/ra-blueprint', raBlueprintRouter);
 
 // Initialize Gemini if API key is present
 const apiKey = process.env.GEMINI_API_KEY;

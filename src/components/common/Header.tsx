@@ -1,7 +1,7 @@
 import React from 'react';
 import { useApp, ActiveTab } from '../../context/AppContext';
 import { GateCountdown } from './GateCountdown';
-import { Sparkles, Flame, AlertCircle } from 'lucide-react';
+import { Sparkles, Flame, AlertCircle, Gamepad2 } from 'lucide-react';
 
 interface HeaderProps {
   onOpenCalculator: () => void;
@@ -21,21 +21,23 @@ export const Header: React.FC<HeaderProps> = ({
   const paperMistakes = mistakes.filter(m => m.paper === activePaper);
   const unresolvedCount = paperMistakes.filter(m => !m.resolved).length;
 
-  const navItems: { id: ActiveTab; label: string }[] = [
+  const navItems: { id: ActiveTab; label: string; matchTabs?: ActiveTab[]; highlight?: boolean }[] = [
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'syllabus', label: 'Syllabus' },
-    { id: 'notes', label: 'Notes Workspace' },
-    { id: 'formulas', label: 'Formula Sheets' },
-    { id: 'aptitude', label: 'General Aptitude (15M)' },
-    { id: 'practice', label: 'Practice' },
-    { id: 'mock', label: 'Mock Tests' },
-    { id: 'simulations', label: 'Simulations' }
+    { id: 'notes', label: 'Notes & Formulas', matchTabs: ['notes', 'formulas'] },
+    { id: 'practice', label: 'Practice & Mocks', matchTabs: ['practice', 'mock'] },
+    { id: 'aptitude', label: 'Aptitude' },
+    { id: 'simulations', label: 'Simulations' },
+    { id: 'arcade', label: 'Game Lab', highlight: true }
   ];
+
+  const isNavActive = (item: typeof navItems[number]) =>
+    item.matchTabs ? item.matchTabs.includes(activeTab) : activeTab === item.id;
 
   return (
     <header className="border-b border-slate-800 bg-slate-950/95 sticky top-0 z-40 backdrop-blur-md">
       {/* Top Bar 3-Zone Contract */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         {/* Zone 1: Brand Wordmark */}
         <div className="flex items-center gap-3 shrink-0">
           <button
@@ -74,20 +76,39 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Zone 2: Navigation Links */}
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-300">
-          {navItems.map(item => (
-            <button
-              key={item.id}
-              onClick={() => setActiveTab(item.id)}
-              className={`whitespace-nowrap shrink-0 transition-colors py-1 ${
-                activeTab === item.id
-                  ? 'text-amber-400 border-b-2 border-amber-400 font-semibold'
-                  : 'text-slate-400 hover:text-slate-100 hover:underline hover:underline-offset-4 decoration-slate-700'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        <nav className="hidden lg:flex items-center gap-4 text-xs xl:text-sm font-medium text-slate-300">
+          {navItems.map(item => {
+            const active = isNavActive(item);
+            if (item.highlight) {
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setActiveTab(item.id)}
+                  className={`whitespace-nowrap shrink-0 px-3 py-1.5 rounded-lg flex items-center gap-1.5 font-semibold transition-all cursor-pointer border ${
+                    active
+                      ? 'bg-amber-500 text-slate-950 border-amber-400 shadow-md shadow-amber-500/20'
+                      : 'bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-300 border-indigo-500/40 hover:text-white'
+                  }`}
+                >
+                  <Gamepad2 className="w-4 h-4" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            }
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`whitespace-nowrap shrink-0 transition-colors py-1 cursor-pointer ${
+                  active
+                    ? 'text-amber-400 border-b-2 border-amber-400 font-semibold'
+                    : 'text-slate-400 hover:text-slate-100 hover:underline hover:underline-offset-4 decoration-slate-700'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </nav>
 
         {/* Zone 3: Primary Action & Utilities */}
@@ -136,20 +157,26 @@ export const Header: React.FC<HeaderProps> = ({
       </div>
 
       {/* Mobile Nav row */}
-      <div className="lg:hidden flex items-center gap-4 px-4 py-2 border-t border-slate-900 overflow-x-auto text-xs font-medium scrollbar-none">
-        {navItems.map(item => (
-          <button
-            key={item.id}
-            onClick={() => setActiveTab(item.id)}
-            className={`whitespace-nowrap px-2.5 py-1 rounded-md transition-colors ${
-              activeTab === item.id
-                ? 'bg-amber-500/20 text-amber-300 font-semibold'
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+      <div className="lg:hidden flex items-center gap-3 px-4 py-2 border-t border-slate-900 overflow-x-auto text-xs font-medium scrollbar-none">
+        {navItems.map(item => {
+          const active = isNavActive(item);
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`whitespace-nowrap px-2.5 py-1 rounded-md transition-colors flex items-center gap-1 ${
+                active
+                  ? 'bg-amber-500/20 text-amber-300 font-semibold'
+                  : item.highlight
+                    ? 'bg-indigo-500/20 text-indigo-300 font-semibold'
+                    : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              {item.highlight && <Gamepad2 className="w-3.5 h-3.5" />}
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </div>
     </header>
   );

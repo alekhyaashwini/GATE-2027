@@ -7,14 +7,14 @@ import { GateCalculator } from './components/common/GateCalculator';
 import { DataBackupModal } from './components/common/DataBackupModal';
 import { StudyStreakModal } from './components/common/StudyStreakModal';
 import { SyllabusQuestView } from './components/syllabus/SyllabusQuestView';
-import { NotesWorkspaceView } from './components/notes/NotesWorkspaceView';
-import { PracticeArenaView } from './components/practice/PracticeArenaView';
-import { MockTestView } from './components/mock/MockTestView';
+import { NotesAndFormulasHub } from './components/notes/NotesAndFormulasHub';
+import { PracticeAndMocksHub } from './components/practice/PracticeAndMocksHub';
 import { SimulationsView } from './components/simulations/SimulationsView';
-import { FormulaCheatSheetsView } from './components/formulas/FormulaCheatSheetsView';
 import { GeneralAptitudeView } from './components/aptitude/GeneralAptitudeView';
 import { AiMistakeAnalystModal } from './components/mistakes/AiMistakeAnalystModal';
 import { DashboardView } from './components/dashboard/DashboardView';
+import { GameLabView } from './components/game/GameLabView';
+import { StudyBuddyDrawer } from './components/buddy/StudyBuddyDrawer';
 
 function AppContent() {
   const { activeTab, activeTestSession } = useApp();
@@ -22,6 +22,15 @@ function AppContent() {
   const [isBackupOpen, setIsBackupOpen] = useState(false);
   const [isStreakOpen, setIsStreakOpen] = useState(false);
   const [isMistakeModalOpen, setIsMistakeModalOpen] = useState(false);
+  const [isBuddyOpen, setIsBuddyOpen] = useState(false);
+  const [buddyContextSummary, setBuddyContextSummary] = useState('');
+  const [buddyTopicTitle, setBuddyTopicTitle] = useState('');
+
+  const handleAskNova = (contextSummary: string, topicTitle?: string) => {
+    setBuddyContextSummary(contextSummary);
+    setBuddyTopicTitle(topicTitle || '');
+    setIsBuddyOpen(true);
+  };
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans">
@@ -47,7 +56,11 @@ function AppContent() {
         {/* Dynamic Tab Views */}
         {activeTab === 'dashboard' && (
           <ErrorBoundary moduleName="Dashboard">
-            <DashboardView />
+            <DashboardView
+              onOpenNova={() => handleAskNova(`Reviewing ${activeTab} dashboard`, 'Dashboard')}
+              onOpenMistakeAnalyzer={() => setIsMistakeModalOpen(true)}
+              onOpenStreakTracker={() => setIsStreakOpen(true)}
+            />
           </ErrorBoundary>
         )}
         {activeTab === 'syllabus' && (
@@ -55,19 +68,17 @@ function AppContent() {
             <SyllabusQuestView />
           </ErrorBoundary>
         )}
-        {activeTab === 'notes' && (
-          <ErrorBoundary moduleName="Notes Workspace">
-            <NotesWorkspaceView />
+        {(activeTab === 'notes' || activeTab === 'formulas') && (
+          <ErrorBoundary moduleName="Notes & Formulas">
+            <NotesAndFormulasHub initialView={activeTab === 'formulas' ? 'formulas' : 'notes'} />
           </ErrorBoundary>
         )}
-        {activeTab === 'practice' && (
-          <ErrorBoundary moduleName="Practice Arena">
-            <PracticeArenaView onOpenCalculator={() => setIsCalculatorOpen(true)} />
-          </ErrorBoundary>
-        )}
-        {activeTab === 'mock' && (
-          <ErrorBoundary moduleName="Mock Test">
-            <MockTestView onOpenCalculator={() => setIsCalculatorOpen(true)} />
+        {(activeTab === 'practice' || activeTab === 'mock') && (
+          <ErrorBoundary moduleName="Practice & Mocks">
+            <PracticeAndMocksHub
+              initialView={activeTab === 'mock' ? 'mock' : 'practice'}
+              onOpenCalculator={() => setIsCalculatorOpen(true)}
+            />
           </ErrorBoundary>
         )}
         {activeTab === 'simulations' && (
@@ -75,9 +86,9 @@ function AppContent() {
             <SimulationsView />
           </ErrorBoundary>
         )}
-        {activeTab === 'formulas' && (
-          <ErrorBoundary moduleName="Formula Cheat Sheets">
-            <FormulaCheatSheetsView />
+        {activeTab === 'arcade' && (
+          <ErrorBoundary moduleName="Game Lab">
+            <GameLabView onAskNova={handleAskNova} />
           </ErrorBoundary>
         )}
         {activeTab === 'aptitude' && (
@@ -114,6 +125,17 @@ function AppContent() {
         <StudyStreakModal
           isOpen={isStreakOpen}
           onClose={() => setIsStreakOpen(false)}
+        />
+      </ErrorBoundary>
+
+      {/* Persistent Friendly Study Buddy (Nova) */}
+      <ErrorBoundary moduleName="Study Buddy">
+        <StudyBuddyDrawer
+          isOpen={isBuddyOpen}
+          onToggle={() => setIsBuddyOpen(o => !o)}
+          contextMode={activeTab}
+          topicTitle={buddyTopicTitle}
+          currentChallengeSummary={buddyContextSummary}
         />
       </ErrorBoundary>
 
